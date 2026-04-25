@@ -159,12 +159,20 @@
     border: 1px solid var(--border);
     padding: 12px 14px;
   }
+  .field:focus-within {
+    border: 2px solid var(--primary);
+    padding: 11px 13px;
+    box-shadow: var(--shadow-focus);
+  }
   .field-focused {
     border: 2px solid var(--primary);
     padding: 11px 13px;
     box-shadow: var(--shadow-focus);
   }
   .field-error {
+    border-color: var(--bad);
+  }
+  .field-error:focus-within {
     border-color: var(--bad);
   }
   .input-bare {
