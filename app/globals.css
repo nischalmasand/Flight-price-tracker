@@ -117,8 +117,13 @@
     letter-spacing: -0.005em;
     padding: 10px 16px;
   }
+  /* Disabled — flatten to surface-alt + ink-faint per components.jsx Buttons */
   .btn:disabled {
-    @apply opacity-60 cursor-not-allowed;
+    @apply cursor-not-allowed bg-surface-alt text-ink-faint;
+    box-shadow: none;
+  }
+  .btn:disabled:hover {
+    @apply bg-surface-alt text-ink-faint;
   }
   .btn-primary {
     @apply btn bg-primary text-white hover:bg-primary-hover;
