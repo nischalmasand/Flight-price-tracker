@@ -36,6 +36,22 @@ export async function getHistory(searchId: number, limit = 90) {
     .limit(limit);
 }
 
+export async function listFavorites() {
+  return db
+    .select()
+    .from(schema.favoriteFlights)
+    .orderBy(desc(schema.favoriteFlights.starredAt));
+}
+
+export async function getFavorite(id: number) {
+  const rows = await db
+    .select()
+    .from(schema.favoriteFlights)
+    .where(eq(schema.favoriteFlights.id, id))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 export async function getDealPosts(opts: { relevant?: boolean } = {}) {
   if (opts.relevant !== undefined) {
     return db

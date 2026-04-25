@@ -40,3 +40,18 @@ export type LookupInputT = z.infer<typeof LookupInput>;
 export const LoginInput = z.object({
   password: z.string().min(1),
 });
+
+export const FavoriteInput = z.object({
+  searchId: z.number().int().positive().nullable().optional(),
+  label: z.string().trim().max(120).nullable().optional(),
+  totalInr: z.number().int().positive(),
+  airline: z.string().min(2).max(8),
+  flightNo: z.string().max(12).nullable().optional(),
+  stops: z.number().int().min(0).max(8),
+  departDate: isoDate,
+  returnDate: isoDate.nullable().optional(),
+  origin: iata,
+  destination: iata,
+  deepLink: z.string().url(),
+});
+export type FavoriteInputT = z.infer<typeof FavoriteInput>;
