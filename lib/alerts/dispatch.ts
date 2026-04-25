@@ -29,7 +29,10 @@ async function alreadySent(
   return rows.length > 0;
 }
 
-export type DispatchInput = AlertPayload & {
+// Caller passes the snapshot details once + the list of reasons that fired.
+// The dispatcher overrides `reason` per-iteration when constructing the
+// per-channel payload, so the input doesn't carry one itself.
+export type DispatchInput = Omit<AlertPayload, 'reason'> & {
   searchId: number;
   snapshotId: number;
   reasons: AlertReason[];
