@@ -9,69 +9,88 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Neutrals
+        bg: 'var(--bg)',
+        'bg-alt': 'var(--bg-alt)',
+        surface: 'var(--surface)',
+        'surface-alt': 'var(--surface-alt)',
+        'surface-sink': 'var(--surface-sink)',
+        hairline: 'var(--hairline)',
+        'hairline-strong': 'var(--hairline-strong)',
+        border: 'var(--border)',
+
+        // Ink
         ink: {
-          50: '#f5f5f7',
-          100: '#e9eaee',
-          200: '#cdcfd7',
-          300: '#a4a8b6',
-          400: '#74798c',
-          500: '#4d5266',
-          600: '#373b4b',
-          700: '#272a36',
-          800: '#181a23',
-          900: '#0c0d12',
-          950: '#06070a',
+          DEFAULT: 'var(--ink)',
+          soft: 'var(--ink-soft)',
+          muted: 'var(--ink-muted)',
+          faint: 'var(--ink-faint)',
         },
-        sky: {
-          50: '#eef6ff',
-          100: '#d9eaff',
-          200: '#bcd9ff',
-          300: '#8ec1ff',
-          400: '#599fff',
-          500: '#3a81ff',
-          600: '#2563eb',
-          700: '#1f4dcc',
-          800: '#1d409e',
-          900: '#1d3a7d',
+
+        // Brand
+        primary: {
+          DEFAULT: 'var(--primary)',
+          hover: 'var(--primary-hover)',
+          deep: 'var(--primary-deep)',
+          soft: 'var(--primary-soft)',
+          softer: 'var(--primary-softer)',
         },
-        plum: {
-          50: '#faf5ff',
-          100: '#f3e9ff',
-          200: '#e7d3ff',
-          300: '#d3aeff',
-          400: '#b87cff',
-          500: '#9c4dff',
-          600: '#8730e6',
-          700: '#7224bf',
-          800: '#5e1f9c',
-          900: '#4d1c7d',
+        cream: 'var(--cream)',
+
+        // Semantic
+        good: {
+          DEFAULT: 'var(--good)',
+          soft: 'var(--good-soft)',
+          softer: 'var(--good-softer)',
+        },
+        warn: {
+          DEFAULT: 'var(--warn)',
+          soft: 'var(--warn-soft)',
+          softer: 'var(--warn-softer)',
+        },
+        bad: {
+          DEFAULT: 'var(--bad)',
+          soft: 'var(--bad-soft)',
+        },
+        info: {
+          DEFAULT: 'var(--info)',
+          soft: 'var(--info-soft)',
         },
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
-        display: ['var(--font-grotesk)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-archivo)', 'system-ui', 'sans-serif'],
+        mono: [
+          'var(--font-geist-mono)',
+          'JetBrains Mono',
+          'ui-monospace',
+          'monospace',
+        ],
       },
-      animation: {
-        'fade-in': 'fadeIn 0.4s ease-out',
-        'slide-up': 'slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
-        'pulse-soft': 'pulseSoft 2.4s ease-in-out infinite',
-      },
-      keyframes: {
-        fadeIn: {
-          from: { opacity: '0' },
-          to: { opacity: '1' },
-        },
-        slideUp: {
-          from: { opacity: '0', transform: 'translateY(8px)' },
-          to: { opacity: '1', transform: 'translateY(0)' },
-        },
-        pulseSoft: {
-          '0%, 100%': { opacity: '0.55' },
-          '50%': { opacity: '1' },
-        },
+      borderRadius: {
+        sm: 'var(--radius-sm)',
+        md: 'var(--radius-md)',
+        lg: 'var(--radius-lg)',
+        xl: 'var(--radius-xl)',
+        full: 'var(--radius-full)',
       },
       boxShadow: {
-        glow: '0 0 0 1px rgba(58, 129, 255, 0.25), 0 8px 32px -8px rgba(58, 129, 255, 0.45)',
+        soft: 'var(--shadow-soft)',
+        lift: 'var(--shadow-lift)',
+        pop: 'var(--shadow-pop)',
+        focus: 'var(--shadow-focus)',
+      },
+      transitionDuration: {
+        instant: '60ms',
+        quick: '100ms',
+        base: '160ms',
+        expand: '220ms',
+        reveal: '320ms',
+        exit: '140ms',
+      },
+      transitionTimingFunction: {
+        snap: 'cubic-bezier(.32,.72,0,1)',
+        bounce: 'cubic-bezier(.16,.84,.44,1)',
+        exit: 'cubic-bezier(.4,0,1,1)',
       },
     },
   },
