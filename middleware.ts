@@ -6,9 +6,6 @@ const PUBLIC_EXACT = new Set([
   '/api/login',
   '/api/cron/poll',
   '/favicon.ico',
-  // TEMP — Phase 4a primitives showcase. Phase 4c removes this when the
-  // real /login page + (dashboard) route group land.
-  '/',
 ]);
 
 const PUBLIC_PREFIXES = ['/_next', '/static'];
