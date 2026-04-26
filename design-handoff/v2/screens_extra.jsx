@@ -235,4 +235,75 @@ function ScreenEmpty() {
   );
 }
 
-Object.assign(window, { ScreenOnboarding, ScreenFilters, ScreenAlertFired, ScreenSettings, ScreenEmpty });
+function ScreenOffers() {
+  const T = window.T;
+  return (
+    <window.Phone>
+      <window.StatusBar />
+      {/* Header — eyebrow + title, matches ScreenWatching rhythm */}
+      <div style={{ padding: '8px 22px 14px' }}>
+        <div style={{ fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted, letterSpacing: '0.14em' }}>OFFERS · 47</div>
+        <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>Latest deals</div>
+      </div>
+
+      {/* Filter — sticky-ish, sits below header */}
+      <div style={{ padding: '0 22px 12px', borderBottom: `1px solid ${T.hairline}` }}>
+        <window.OffersFilter active="all" />
+      </div>
+
+      {/* Rows */}
+      <div style={{ flex: 1, overflow: 'hidden', padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: 7 }}>
+        <window.OfferRow
+          sourceType="reddit"
+          source="r/IndianFlightDeals"
+          title="ANA error fare BLR → HND ₹38k all-in (May–Jun)"
+          summary="Mods confirmed booked. Window is closing — most are reporting it'll get pulled within 24h."
+          tags={['japan', 'deal']}
+          time="2h ago"
+          relevant
+        />
+        <window.OfferRow
+          sourceType="nitter"
+          source="@SecretFlying via Nitter"
+          title="Mistake: Singapore Airlines BLR→NRT ₹29,400"
+          tags={['japan', 'blr', 'deal']}
+          time="6h ago"
+          relevant
+        />
+        <window.OfferRow
+          sourceType="airline"
+          source="Air India newsroom"
+          title="Direct BOM–DEL premium economy launches May 15"
+          summary="Inaugural fare ₹14,900 one-way."
+          tags={['deal']}
+          time="11h ago"
+        />
+        <window.OfferRow
+          sourceType="aviation"
+          source="Live From a Lounge"
+          title="JAL is quietly testing a BLR–NRT codeshare with Vistara"
+          tags={['japan']}
+          time="14h ago"
+        />
+        <window.OfferRow
+          sourceType="news"
+          source="The Hindu Travel"
+          title="India–Japan bilateral expands: 14 new weekly slots, BLR among priority airports"
+          tags={['japan', 'blr', 'deal']}
+          time="1d ago"
+          relevant
+        />
+        <window.OfferRow
+          sourceType="reddit"
+          source="r/Flights"
+          title="LH Q2 sale — Europe long-haul from BLR/BOM, fares from ₹52k"
+          tags={['deal']}
+          time="2d ago"
+        />
+      </div>
+      <window.TabBar active={2} />
+    </window.Phone>
+  );
+}
+
+Object.assign(window, { ScreenOnboarding, ScreenFilters, ScreenAlertFired, ScreenSettings, ScreenEmpty, ScreenOffers });

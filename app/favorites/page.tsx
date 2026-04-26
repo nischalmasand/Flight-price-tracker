@@ -1,10 +1,8 @@
 import Link from 'next/link';
 import { ScreenHeaderL2 } from '@/components/ScreenHeader';
-import Card from '@/components/Card';
-import AirlineMark from '@/components/AirlineMark';
 import { listFavorites } from '@/lib/data';
 import { fmtInr, fmtDateRange, relTime } from '@/lib/format';
-import FavoriteActions from './FavoriteActions';
+import FavoriteRowItem from './FavoriteRowItem';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +16,8 @@ async function loadFavorites() {
 
 export default async function FavoritesPage() {
   const { favorites, status } = await loadFavorites();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
   return (
     <main className="min-h-dvh pb-12">
@@ -37,7 +37,7 @@ export default async function FavoritesPage() {
         </p>
       </header>
 
-      <div className="px-6 max-w-2xl mx-auto space-y-3">
+      <div className="px-6 max-w-2xl mx-auto space-y-2">
         {status === 'unconfigured' ? (
           <p
             className="font-mono text-ink-muted"
@@ -57,53 +57,41 @@ export default async function FavoritesPage() {
             </p>
           </div>
         ) : (
-          favorites.map((f) => (
-            <Card key={f.id}>
-              <div className="flex items-start gap-3">
-                <AirlineMark code={f.airline} size={36} />
-                <div className="flex-1 min-w-0">
-                  {f.label ? (
-                    <div
-                      className="text-ink font-bold mb-0.5"
-                      style={{ fontSize: 14, letterSpacing: '-0.005em' }}
-                    >
-                      {f.label}
-                    </div>
-                  ) : (
-                    <div
-                      className="text-ink font-bold mb-0.5"
-                      style={{ fontSize: 14 }}
-                    >
-                      {f.airline}
-                      {f.flightNo ? ` · ${f.flightNo}` : ''}
-                    </div>
-                  )}
-                  <div
-                    className="font-mono text-ink-muted"
-                    style={{ fontSize: 11 }}
-                  >
-                    {f.origin} → {f.destination} ·{' '}
-                    {fmtDateRange(f.departDate, f.returnDate)}
-                  </div>
-                  <div
-                    className="font-mono text-ink-faint mt-0.5"
-                    style={{ fontSize: 10.5 }}
-                  >
-                    starred {relTime(f.starredAt)}
-                  </div>
-                </div>
-                <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-                  <span
-                    className="font-mono font-bold text-ink"
-                    style={{ fontSize: 18, letterSpacing: '-0.025em' }}
-                  >
-                    {fmtInr(f.totalInr)}
-                  </span>
-                  <FavoriteActions id={f.id} deepLink={f.deepLink} />
-                </div>
-              </div>
-            </Card>
-          ))
+          favorites.map((f) => {
+            const departDateObj = new Date(f.departDate);
+            const isStale = departDateObj < today;
+
+            const stops =
+              f.stops === 0
+                ? 'non-stop'
+                : `${f.stops} stop${f.stops === 1 ? '' : 's'}`;
+            const frozenNote = `frozen ${new Date(
+              f.starredAt,
+            ).toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+            })}`;
+
+            return (
+              <FavoriteRowItem
+                key={f.id}
+                id={f.id}
+                airlineCode={f.airline}
+                airlineName={f.airline}
+                flightNo={f.flightNo}
+                origin={f.origin}
+                destination={f.destination}
+                departLabel={fmtDateRange(f.departDate, f.returnDate)}
+                stops={stops}
+                price={fmtInr(f.totalInr)}
+                label={f.label}
+                starredAt={relTime(f.starredAt)}
+                frozenNote={frozenNote}
+                deepLink={f.deepLink}
+                isStale={isStale}
+              />
+            );
+          })
         )}
       </div>
     </main>

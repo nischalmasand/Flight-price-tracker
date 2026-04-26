@@ -222,4 +222,93 @@ function ScreenWatching() {
   );
 }
 
-Object.assign(window, { ScreenSearch, ScreenResults, ScreenDetail, ScreenWatching });
+function ScreenLogin() {
+  const T = window.T;
+  // Renders two phone variants side by side in a single artboard:
+  // Default (empty) and Error (filled "wrongpassword" + bad border + helper).
+  const Variant = ({ label, error, value }) => (
+    <window.Phone>
+      <window.StatusBar />
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '36px 26px 24px' }}>
+        {/* Lockup — top third, left-aligned to match ScreenSearch hierarchy */}
+        <div>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 28 }}>
+            <div style={{ width: 28, height: 28, background: T.primary, borderRadius: 5, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 18l4-6 4 4 5-7 5 7" /></svg>
+            </div>
+            <div style={{ fontWeight: 800, fontSize: 14, letterSpacing: '-0.02em' }}>JapTrack</div>
+          </div>
+          <div style={{ fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted, letterSpacing: '0.14em', marginBottom: 8 }}>PRIVATE BUILD</div>
+          <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.1, marginBottom: 8 }}>
+            Japan flights,<br />watched.
+          </div>
+          <div style={{ fontSize: 13.5, color: T.inkSoft, lineHeight: 1.5 }}>
+            Enter the shared password to open the tracker.
+          </div>
+        </div>
+
+        {/* Form — vertical stack, no card outline (matches ScreenSearch's plain stack) */}
+        <div style={{ marginTop: 36 }}>
+          <div style={{ fontFamily: T.mono, fontSize: 9.5, color: T.inkMuted, letterSpacing: '0.14em', marginBottom: 6 }}>PASSWORD</div>
+          <div style={{
+            background: T.surface,
+            border: `${error ? 2 : 1}px solid ${error ? T.bad : T.border}`,
+            borderRadius: 10,
+            padding: error ? '13px 13px' : '14px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}>
+            <div style={{ flex: 1, fontFamily: T.mono, fontSize: 15, fontWeight: 600, color: value ? T.ink : T.inkMuted, letterSpacing: value ? '0.2em' : 'normal' }}>
+              {value ? '••••••••••••' : 'enter password'}
+            </div>
+            {!value && <span style={{ background: T.primary, width: 1.5, height: 18, display: 'inline-block' }} />}
+          </div>
+          {error && (
+            <div style={{ fontFamily: T.mono, fontSize: 11, color: T.bad, marginTop: 8, lineHeight: 1.4 }}>
+              That password didn't work. Try again.
+            </div>
+          )}
+        </div>
+
+        {/* Primary CTA — full-width, lone orange action */}
+        <button style={{
+          marginTop: 14,
+          width: '100%',
+          fontFamily: T.font,
+          fontSize: 15,
+          fontWeight: 700,
+          background: T.primary,
+          color: '#fff',
+          border: 'none',
+          borderRadius: 8,
+          padding: '15px 22px',
+          cursor: 'pointer',
+        }}>Unlock</button>
+
+        <div style={{ flex: 1 }} />
+
+        {/* Footer — what is this build */}
+        <div style={{ textAlign: 'center', fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted, letterSpacing: '0.08em' }}>
+          v1 · single-user build
+        </div>
+      </div>
+
+      {/* Variant label sits below the phone shell, in the artboard gutter */}
+      <div style={{ position: 'absolute', bottom: -22, left: 0, right: 0, textAlign: 'center', fontFamily: T.mono, fontSize: 10, color: T.inkMuted, letterSpacing: '0.14em', textTransform: 'uppercase', fontWeight: 700 }}>{label}</div>
+    </window.Phone>
+  );
+
+  return (
+    <div style={{ width: '100%', height: '100%', background: T.bg, padding: 24, fontFamily: T.font, color: T.ink, display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'center' }}>
+      <div style={{ position: 'relative', width: 360, height: 800 }}>
+        <Variant label="Default" />
+      </div>
+      <div style={{ position: 'relative', width: 360, height: 800 }}>
+        <Variant label="Error · wrongpassword" error value="wrongpassword" />
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { ScreenSearch, ScreenResults, ScreenDetail, ScreenWatching, ScreenLogin });

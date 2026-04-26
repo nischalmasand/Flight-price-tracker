@@ -3,15 +3,16 @@ import { notFound } from 'next/navigation';
 import { ScreenHeaderL2 } from '@/components/ScreenHeader';
 import FlightCard from '@/components/FlightCard';
 import Tag from '@/components/Tag';
+import Button from '@/components/Button';
 import {
   getSearch,
   getLatestSnapshot,
   getHistory,
 } from '@/lib/data';
 import { fmtInr, fmtDateRange } from '@/lib/format';
-import { airportLabel } from '@/lib/japan-airports';
 import PriceChartCard from './PriceChartCard';
 import SearchActions from './SearchActions';
+import StarToggle from './StarToggle';
 
 export const dynamic = 'force-dynamic';
 
@@ -151,25 +152,45 @@ export default async function DetailPage({ params }: RouteContext) {
           </div>
         )}
 
-        {/* Latest offer FlightCard */}
+        {/* Latest offer FlightCard with StarButton in actions slot */}
         {latest ? (
-          <FlightCard
-            airlineCode={latest.airline}
-            airlineName={latest.airline}
-            departTime="—"
-            arriveTime="—"
-            duration="cheapest"
-            stops={`${latest.stops} stop${latest.stops === 1 ? '' : 's'}`}
-            price={fmtInr(latest.totalInr)}
-            tag="Tap to book"
-            tagKind="primary"
-            accent
-            onClick={() => {
-              if (typeof window !== 'undefined') {
-                window.open(latest.deepLink, '_blank', 'noopener,noreferrer');
+          <>
+            <FlightCard
+              airlineCode={latest.airline}
+              airlineName={latest.airline}
+              departTime="—"
+              arriveTime="—"
+              duration="cheapest"
+              stops={`${latest.stops} stop${latest.stops === 1 ? '' : 's'}`}
+              price={fmtInr(latest.totalInr)}
+              tag="Cheapest"
+              tagKind="primary"
+              accent
+              actions={
+                <StarToggle
+                  searchId={search.id}
+                  airlineCode={latest.airline}
+                  totalInr={latest.totalInr}
+                  stops={latest.stops}
+                  departDate={latest.departDate}
+                  returnDate={latest.returnDate}
+                  origin={search.origin}
+                  destination={latest.destination}
+                  deepLink={latest.deepLink}
+                />
               }
-            }}
-          />
+            />
+            <a
+              href={latest.deepLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block no-underline"
+            >
+              <Button size="lg" className="w-full">
+                Book on Skyscanner ↗
+              </Button>
+            </a>
+          </>
         ) : null}
 
         {/* Price chart */}

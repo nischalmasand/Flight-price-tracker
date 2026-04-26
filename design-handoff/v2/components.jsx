@@ -328,4 +328,88 @@ function States() {
   );
 }
 
-Object.assign(window, { Buttons, Inputs, ChipsToggles, Feedback, States });
+// StarButton — toggles a flight as a favorite. Sits inside FlightCard's
+// `actions` slot. 32×32 hit area; 18px icon. Starred = primary fill.
+// Status indicator, not a CTA — does not violate "one orange action per screen"
+// because it's smaller than the rectangular CTA and lives inside a row.
+function StarButton({ starred, hover, size = 32 }) {
+  const T = window.T;
+  // Filled star path — used when starred. Outline = same path, fill="none".
+  const starD = 'M12 2.5l3.09 6.26 6.91 1-5 4.87L18.18 22 12 18.27 5.82 22 7 14.63 2 9.76l6.91-1L12 2.5z';
+  const stroke = starred ? T.primary : (hover ? T.ink : T.inkMuted);
+  const fill = starred ? T.primary : 'none';
+  const bg = starred ? T.primarySofter : (hover ? T.surfaceAlt : 'transparent');
+  return (
+    <button style={{
+      width: size,
+      height: size,
+      borderRadius: 6,
+      background: bg,
+      border: 'none',
+      cursor: 'pointer',
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 0,
+      transition: 'background 120ms ease',
+    }}>
+      <svg width={18} height={18} viewBox="0 0 24 24" fill={fill} stroke={stroke} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d={starD} /></svg>
+    </button>
+  );
+}
+
+function StarButtonSpec() {
+  const T = window.T;
+  const Demo = ({ name, sub, children }) => (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+      <div style={{ width: 56, height: 56, background: T.surface, border: `1px dashed ${T.hairlineStrong}`, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{children}</div>
+      <div style={{ fontFamily: T.mono, fontSize: 10, color: T.inkMuted, letterSpacing: '0.08em', textTransform: 'uppercase' }}>{name}</div>
+      {sub && <div style={{ fontFamily: T.mono, fontSize: 10, color: T.inkFaint }}>{sub}</div>}
+    </div>
+  );
+  // Show how it sits inside a real row context too, to prove it doesn't fight
+  // the orange CTA.
+  const InContextRow = () => (
+    <div style={{ background: T.cream, border: `1px solid ${T.primarySoft}`, borderRadius: 6, padding: '12px 14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <window.AirlineMark code="NH" size={32} />
+        <div style={{ minWidth: 90 }}>
+          <div style={{ fontFamily: T.mono, fontSize: 14, fontWeight: 700 }}>06:55</div>
+          <div style={{ fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted }}>ANA · NH 828</div>
+        </div>
+        <div style={{ flex: 1, textAlign: 'center', padding: '0 6px' }}>
+          <div style={{ fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted }}>11h 30m</div>
+          <div style={{ height: 1, background: T.hairlineStrong, margin: '5px 0' }} />
+          <div style={{ fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted }}>1 stop · NRT</div>
+        </div>
+        <div style={{ minWidth: 90, textAlign: 'right' }}>
+          <div style={{ fontFamily: T.mono, fontSize: 18, fontWeight: 700, letterSpacing: '-0.025em' }}>₹54,820</div>
+          <div style={{ marginTop: 2 }}><window.Tag kind="primary">Cheapest</window.Tag></div>
+        </div>
+        <StarButton starred />
+      </div>
+    </div>
+  );
+  return (
+    <window.Page>
+      <window.ArtboardHeader n={6.5} eyebrow="Components" title="Star button" sub="Toggle a flight as a favorite. 32×32 hit area, 18px icon. Starred = primary fill — a status indicator, not a CTA. Sits inside FlightCard's actions slot." />
+
+      <window.SubLabel>States</window.SubLabel>
+      <div style={{ display: 'flex', gap: 22, marginBottom: 28 }}>
+        <Demo name="unstarred" sub="default · ink-muted outline"><StarButton /></Demo>
+        <Demo name="hover" sub="ink stroke · soft fill"><StarButton hover /></Demo>
+        <Demo name="starred" sub="primary fill · primarySofter wash"><StarButton starred /></Demo>
+      </div>
+
+      <window.SubLabel>In context · sits beside price column</window.SubLabel>
+      <div style={{ maxWidth: 720 }}>
+        <InContextRow />
+        <div style={{ marginTop: 12, fontFamily: T.mono, fontSize: 11, color: T.inkSoft, lineHeight: 1.6, maxWidth: 720 }}>
+          The starred star and the orange "Track price" CTA never read as the same thing — the star is small and inside the row, the CTA is a wide rectangle below the list. One orange action per screen still holds.
+        </div>
+      </div>
+    </window.Page>
+  );
+}
+
+Object.assign(window, { Buttons, Inputs, ChipsToggles, Feedback, States, StarButton, StarButtonSpec });

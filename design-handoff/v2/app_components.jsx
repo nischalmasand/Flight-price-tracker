@@ -282,4 +282,234 @@ function NavSpec() {
   );
 }
 
-Object.assign(window, { FlightCardSpec, ComparePanel, PriceChart, AlertWatchlist, NavSpec });
+// FavoriteRow — a memorialized snapshot of a starred flight. Sits at /favorites.
+// Same columnar rhythm as FlightCard but with: optional user label, "starred Nd ago"
+// caption, and a "frozen at" mono note on the price. No live tag — the price
+// doesn't update.
+function FavoriteRow({ from, to, depart, airline, flightNo, code, dep, arr, dur, stops, price, label, starredAt, frozenNote, tag, tagKind }) {
+  const T = window.T;
+  return (
+    <div style={{ background: T.surface, border: `1px solid ${T.hairline}`, borderRadius: 8, padding: '12px 14px' }}>
+      {/* Top line: airline mark, label-or-airline (slot reuse), times, price */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <window.AirlineMark code={code} size={32} />
+        <div style={{ minWidth: 110, flex: 1 }}>
+          {/* The label, when present, takes the slot where airline name lives in FlightCard */}
+          {label
+            ? <div style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: '-0.005em', lineHeight: 1.25 }}>{label}</div>
+            : <div style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: '-0.005em' }}>{airline}{flightNo ? <span style={{ fontFamily: T.mono, color: T.inkMuted, fontWeight: 500 }}> · {flightNo}</span> : null}</div>
+          }
+          <div style={{ fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted, marginTop: 2 }}>
+            {from} → {to} · {depart}
+          </div>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <div style={{ fontFamily: T.mono, fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>{price}</div>
+          <div style={{ fontFamily: T.mono, fontSize: 10, color: T.inkMuted, marginTop: 1 }}>{frozenNote || 'frozen at star'}</div>
+        </div>
+        <window.StarButton starred />
+      </div>
+      {/* Bottom line: itinerary + meta */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTop: `1px dashed ${T.hairline}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: T.ink }}>{dep}</span>
+          <span style={{ fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted }}>{dur}</span>
+          <span style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: T.ink }}>{arr}</span>
+          <span style={{ fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted }}>· {stops}</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {tag && <window.Tag kind={tagKind || 'neutral'}>{tag}</window.Tag>}
+          <span style={{ fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted }}>starred {starredAt}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FavoriteRowSpec() {
+  const T = window.T;
+  return (
+    <window.Page>
+      <window.ArtboardHeader n={14.5} eyebrow="App components" title="Favorite row" sub="Memorialized snapshot of a starred flight at /favorites. Same columnar rhythm as FlightCard. Price never changes — 'frozen at star' caption tells the user why. Optional user label takes the airline-name slot." />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10, maxWidth: 760 }}>
+        <FavoriteRow
+          code="NH" airline="ANA" flightNo="NH 828"
+          from="BLR" to="HND" depart="Tue 12 May"
+          dep="06:55" arr="22:25" dur="11h 30m" stops="1 stop · NRT"
+          price="₹54,820"
+          label="morning ANA via NRT"
+          starredAt="3d ago"
+          frozenNote="frozen 3 Apr"
+        />
+        <FavoriteRow
+          code="JL" airline="JAL" flightNo="JL 754"
+          from="BLR" to="NRT" depart="Sat 24 May"
+          dep="23:50" arr="20:10" dur="14h 20m" stops="1 stop · BKK"
+          price="₹61,400"
+          starredAt="1w ago"
+          frozenNote="frozen 28 Mar"
+        />
+        <FavoriteRow
+          code="SQ" airline="Singapore" flightNo="SQ 509"
+          from="BLR" to="HND" depart="Mon 18 Mar"
+          dep="01:15" arr="17:40" dur="13h 25m" stops="1 stop · SIN"
+          price="₹48,920"
+          label="cheapest I've seen this year"
+          starredAt="6w ago"
+          frozenNote="frozen 12 Feb"
+          tag="Stale" tagKind="warn"
+        />
+      </div>
+      <div style={{ marginTop: 16, fontFamily: T.mono, fontSize: 11, color: T.inkSoft, lineHeight: 1.6, maxWidth: 760 }}>
+        Star is shown filled — tapping it unfavorites and the row exits the list. The "Stale" tag appears when depart date has passed. No live price comparison lives here; that's in the parent search if any.
+      </div>
+    </window.Page>
+  );
+}
+
+// ─── Offers ────────────────────────────────────────────────────────────────
+
+// OfferRow — a row pattern for an RSS deal post on /offers. Plain text + tags
+// + relative time. Source type = small mono prefix, no icon. Relevant rows
+// get the cream wash (single signal, no double-up).
+function OfferRow({ source, sourceType, title, summary, tags, time, relevant }) {
+  const T = window.T;
+  const TYPE_LABEL = {
+    reddit: 'reddit',
+    airline: 'airline',
+    aviation: 'aviation',
+    news: 'news',
+    nitter: 'nitter',
+  };
+  const tagKindFor = (t) => {
+    if (t === 'japan' || t === 'blr') return 'info';
+    if (t === 'deal') return 'good';
+    return 'neutral';
+  };
+  return (
+    <div style={{
+      background: relevant ? T.cream : T.surface,
+      border: `1px solid ${relevant ? T.primarySoft : T.hairline}`,
+      borderRadius: 8,
+      padding: '12px 14px',
+    }}>
+      {/* Source line — mono type prefix + name + relative time */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+        <span style={{ fontFamily: T.mono, fontSize: 10, fontWeight: 700, color: T.inkMuted, letterSpacing: '0.08em', textTransform: 'lowercase' }}>[{TYPE_LABEL[sourceType] || sourceType}]</span>
+        <span style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 600, color: T.inkSoft, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{source}</span>
+        <span style={{ fontFamily: T.mono, fontSize: 10.5, color: T.inkMuted, flexShrink: 0 }}>{time}</span>
+      </div>
+      {/* Title — primary text */}
+      <div style={{ fontSize: 13.5, fontWeight: 700, lineHeight: 1.35, letterSpacing: '-0.005em', color: T.ink }}>{title}</div>
+      {/* Summary — optional, truncated to 2 lines visually */}
+      {summary && (
+        <div style={{ fontSize: 12.5, color: T.inkSoft, lineHeight: 1.45, marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{summary}</div>
+      )}
+      {/* Tags row */}
+      {tags && tags.length > 0 && (
+        <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+          {tags.map(t => <window.Tag key={t} kind={tagKindFor(t)}>{t}</window.Tag>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// OffersFilter — chip-style segmented control for the top of /offers.
+// Rejected SegmentedControl as too heavy; chips match the existing
+// filter-chip language in ChipsToggles + ScreenResults.
+function OffersFilter({ active, allCount = 47, relevantCount = 12 }) {
+  const T = window.T;
+  const Chip = ({ label, count, on }) => (
+    <div style={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 6,
+      fontFamily: T.font,
+      fontSize: 12.5,
+      fontWeight: 700,
+      padding: '6px 12px',
+      borderRadius: 5,
+      background: on ? T.ink : T.surface,
+      color: on ? '#fff' : T.ink,
+      border: on ? 'none' : `1px solid ${T.border}`,
+    }}>
+      {label}
+      <span style={{ fontFamily: T.mono, fontSize: 11, fontWeight: 700, color: on ? '#cbc4b8' : T.inkMuted }}>· {count}</span>
+    </div>
+  );
+  return (
+    <div style={{ display: 'flex', gap: 6 }}>
+      <Chip label="All" count={allCount} on={active === 'all'} />
+      <Chip label="Japan-relevant" count={relevantCount} on={active === 'relevant'} />
+    </div>
+  );
+}
+
+function OffersSpec() {
+  const T = window.T;
+  return (
+    <window.Page>
+      <window.ArtboardHeader n={15.5} eyebrow="App components" title="Offer row & filter" sub="A row pattern for RSS deal posts on /offers + a chip-style filter group at the top. Density beats decoration — no favicons, no source-color bars. Mono prefix carries source type at a glance." />
+
+      <window.SubLabel>Filter · two states</window.SubLabel>
+      <div style={{ display: 'flex', gap: 32, marginBottom: 28, alignItems: 'center' }}>
+        <div>
+          <OffersFilter active="all" />
+          <div style={{ fontFamily: T.mono, fontSize: 10, color: T.inkFaint, marginTop: 8, letterSpacing: '0.08em' }}>SELECTED · ALL</div>
+        </div>
+        <div>
+          <OffersFilter active="relevant" />
+          <div style={{ fontFamily: T.mono, fontSize: 10, color: T.inkFaint, marginTop: 8, letterSpacing: '0.08em' }}>SELECTED · JAPAN-RELEVANT</div>
+        </div>
+      </div>
+
+      <window.SubLabel>Rows · all 5 source types</window.SubLabel>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 760 }}>
+        <OfferRow
+          sourceType="reddit"
+          source="r/IndianFlightDeals"
+          title="ANA error fare BLR → HND ₹38k all-in (May–Jun, mixed cabins)"
+          summary="Mods confirmed booked. Window is closing — most are reporting it'll get pulled within 24h. Refundable on holding-fee."
+          tags={['japan', 'deal']}
+          time="2h ago"
+          relevant
+        />
+        <OfferRow
+          sourceType="airline"
+          source="Air India newsroom"
+          title="Air India launches direct BOM–DEL premium economy class on A350"
+          summary="Bookings open from May 15. Inaugural fare ₹14,900 one-way."
+          tags={['deal']}
+          time="6h ago"
+        />
+        <OfferRow
+          sourceType="aviation"
+          source="Live From a Lounge"
+          title="JAL is quietly testing a BLR–NRT codeshare with Vistara — what we know about the launch window, equipment, and likely fares"
+          tags={['japan']}
+          time="11h ago"
+        />
+        <OfferRow
+          sourceType="nitter"
+          source="@SecretFlying via Nitter"
+          title="Mistake: Singapore Airlines BLR→NRT ₹29,400"
+          tags={['japan', 'blr', 'deal']}
+          time="14h ago"
+          relevant
+        />
+        <OfferRow
+          sourceType="news"
+          source="The Hindu Travel"
+          title="India–Japan bilateral expands: 14 new weekly slots, BLR among priority airports"
+          summary="Civil Aviation Ministry says new slots take effect winter '26. Industry expects fare relief on BLR/BOM/DEL → NRT/HND on year 1."
+          tags={['japan', 'blr', 'deal']}
+          time="1d ago"
+          relevant
+        />
+      </div>
+    </window.Page>
+  );
+}
+
+Object.assign(window, { FlightCardSpec, ComparePanel, PriceChart, AlertWatchlist, NavSpec, FavoriteRow, FavoriteRowSpec, OfferRow, OffersFilter, OffersSpec });
