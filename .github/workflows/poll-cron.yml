@@ -1,0 +1,38 @@
+name: Poll flight prices & feeds
+
+# Vercel Hobby cron is 1/day max — too sparse for fare-watching.
+# This workflow hits the same endpoint every 6h, plus on demand.
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: poll-cron
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: POST /api/cron/poll
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$DEPLOY_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::DEPLOY_URL or CRON_SECRET secret missing"
+            exit 1
+          fi
+          echo "Hitting $DEPLOY_URL/api/cron/poll"
+          curl -fSs --max-time 90 -X POST \
+            -H "x-cron-secret: $CRON_SECRET" \
+            -H "content-length: 0" \
+            "$DEPLOY_URL/api/cron/poll" \
+            | tee /tmp/poll-response.json
+          echo
+          echo "OK"
