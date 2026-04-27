@@ -37,7 +37,7 @@ design system in [`design-handoff/v2/`](design-handoff/v2).
 | Fonts | Archivo + Geist Mono (`next/font/google`) |
 | DB | Neon Postgres (serverless, free 0.5 GB) |
 | ORM | Drizzle |
-| Flight data | Amadeus Self-Service (test env, free) |
+| Flight data | Travelpayouts (default) — pluggable via `IFlightFetcher`. Amadeus fetcher stays in tree for if/when their signup reopens. |
 | Cron | GitHub Actions every 6 h → `/api/cron/poll` |
 | Alerts | Resend (email) + Telegram Bot API |
 | Auth | Single shared password → JWT cookie via `jose` HS256 |
@@ -78,9 +78,9 @@ Copy `.env.example` → `.env.local` and fill in:
 | Var | Where to get it |
 |---|---|
 | `DATABASE_URL` | Neon project connection string (`postgres://…?sslmode=require`) |
-| `AMADEUS_CLIENT_ID` | https://developers.amadeus.com → My Apps |
-| `AMADEUS_CLIENT_SECRET` | Same |
-| `AMADEUS_ENV` | `test` (free dev) or `prod` |
+| `TRAVELPAYOUTS_TOKEN` | https://www.travelpayouts.com/ → Tools → API access |
+| `FLIGHT_PROVIDER` | Optional; `travelpayouts` (default) or `amadeus` |
+| `AMADEUS_CLIENT_ID` / `AMADEUS_CLIENT_SECRET` / `AMADEUS_ENV` | Optional; only needed if `FLIGHT_PROVIDER=amadeus`. Signups closed early 2026. |
 | `RESEND_API_KEY` | https://resend.com → API Keys |
 | `ALERT_EMAIL_FROM` | Verified sender on your Resend domain |
 | `ALERT_EMAIL_TO` | Where alerts land |

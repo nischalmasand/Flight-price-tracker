@@ -88,22 +88,29 @@ Open all four in browser tabs. Do them in any order.
 
 Free tier is 0.5 GB. We're nowhere near that.
 
-### b) Amadeus (flight search API)
+### b) Travelpayouts (flight data API)
 
-1. Go to https://developers.amadeus.com → "Register".
+> Note: the original handoff specified Amadeus Self-Service, but
+> Amadeus closed new-developer signups in early 2026. Travelpayouts
+> is the default replacement — same data sources behind the scenes
+> (Aviasales / Wingie / Flightnetwork), open signup, INR-native, no
+> per-call rate-limit hassles. The Amadeus fetcher stays in the
+> codebase via the `FLIGHT_PROVIDER` env flag for if/when they reopen.
+
+1. Go to https://www.travelpayouts.com/ → **Become a Partner** →
+   sign up with whatever email.
 2. Verify email.
-3. Once in, dashboard → **My Self-Service Workspace** → **My Apps** →
-   **Create new app**.
-4. Name it anything (e.g. "JapTrack"). Select **Self-Service** + the
-   **Flight Offers Search** API.
-5. After creation you get two values: **API Key** and **API Secret**.
-6. **Save these** — they go into `AMADEUS_CLIENT_ID` and
-   `AMADEUS_CLIENT_SECRET`.
+3. Dashboard → **Tools** → **API access** → copy your **API token**
+   (sometimes called "marker"). It's a 32-character hex string.
+4. **Save this** — it goes into `TRAVELPAYOUTS_TOKEN`.
 
-The free dev tier is rate-limited (~10 req/s) and has slightly stale
-data — fine for testing. To graduate to live data later, switch
-`AMADEUS_ENV` from `test` to `prod` (you'll have to upgrade the app to
-Production tier on their dashboard, which is paid).
+Trade-off vs. a live search API: Travelpayouts returns *recently
+observed* prices, not real-time queries. The cache is hours-stale
+at worst, which is fine for a 6h-polling tracker — alerts on
+threshold / new low / drop-pct still fire correctly because we're
+comparing snapshots over time, not hunting for current bookable
+fares from the API itself. The "Book on Skyscanner" deep-link
+takes you to a fresh search anyway.
 
 ### c) Resend (email alerts)
 
@@ -173,9 +180,7 @@ actual values):
 
 ```
 DATABASE_URL=postgres://username:password@ep-xxxx.region.neon.tech/dbname?sslmode=require
-AMADEUS_CLIENT_ID=your_amadeus_key
-AMADEUS_CLIENT_SECRET=your_amadeus_secret
-AMADEUS_ENV=test
+TRAVELPAYOUTS_TOKEN=your_32_char_marker
 RESEND_API_KEY=re_your_resend_key
 ALERT_EMAIL_FROM=onboarding@resend.dev
 ALERT_EMAIL_TO=you@example.com
