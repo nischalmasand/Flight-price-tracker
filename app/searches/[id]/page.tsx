@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ScreenHeaderL2 } from '@/components/ScreenHeader';
 import FlightCard from '@/components/FlightCard';
@@ -78,13 +77,11 @@ export default async function DetailPage({ params }: RouteContext) {
   return (
     <main className="min-h-dvh pb-12">
       <header className="px-6 pt-8 pb-5 max-w-2xl mx-auto">
-        <Link href="/" className="block no-underline">
-          <ScreenHeaderL2
-            meta="WATCHING"
-            title={search.label}
-            onBack={() => {}}
-          />
-        </Link>
+        <ScreenHeaderL2
+          meta="WATCHING"
+          title={search.label}
+          backHref="/"
+        />
         <p
           className="font-mono text-ink-muted px-1 mt-2"
           style={{ fontSize: 11, letterSpacing: '0.04em' }}

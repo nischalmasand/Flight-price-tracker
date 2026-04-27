@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { ScreenHeaderL2 } from '@/components/ScreenHeader';
 import { getDealPosts } from '@/lib/data';
 import OffersList from './OffersList';
@@ -23,13 +22,7 @@ export default async function OffersPage() {
   return (
     <main className="min-h-dvh pb-12">
       <header className="px-6 pt-8 pb-5 max-w-2xl mx-auto">
-        <Link href="/" className="block no-underline">
-          <ScreenHeaderL2
-            meta="JAPTRACK"
-            title="Offers"
-            onBack={() => {}}
-          />
-        </Link>
+        <ScreenHeaderL2 meta="JAPTRACK" title="Offers" backHref="/" />
         <p
           className="font-mono text-ink-muted mt-2 px-1"
           style={{ fontSize: 11, letterSpacing: '0.04em' }}

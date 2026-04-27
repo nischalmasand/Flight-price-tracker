@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { ScreenHeaderL2 } from '@/components/ScreenHeader';
 import { listFavorites } from '@/lib/data';
 import { fmtInr, fmtDateRange, relTime } from '@/lib/format';
@@ -22,13 +21,11 @@ export default async function FavoritesPage() {
   return (
     <main className="min-h-dvh pb-12">
       <header className="px-6 pt-8 pb-5 max-w-2xl mx-auto">
-        <Link href="/" className="block no-underline">
-          <ScreenHeaderL2
-            meta="JAPTRACK"
-            title={`Favorites · ${favorites.length}`}
-            onBack={() => {}}
-          />
-        </Link>
+        <ScreenHeaderL2
+          meta="JAPTRACK"
+          title={`Favorites · ${favorites.length}`}
+          backHref="/"
+        />
         <p
           className="font-mono text-ink-muted mt-2 px-1"
           style={{ fontSize: 11, letterSpacing: '0.04em' }}

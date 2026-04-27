@@ -1,5 +1,3 @@
-'use client';
-
 import * as React from 'react';
 
 function cx(...parts: Array<string | false | null | undefined>) {
@@ -8,8 +6,8 @@ function cx(...parts: Array<string | false | null | undefined>) {
 
 // ── L1: eyebrow + big greeting / page title ─────────────────────────
 export type ScreenHeaderL1Props = {
-  eyebrow: string;           // 'WATCHING · 3' (gets uppercased + tracked in CSS)
-  title: string;             // 'Good morning, Aarav'
+  eyebrow: string;
+  title: string;
   className?: string;
 };
 
@@ -48,11 +46,13 @@ export function ScreenHeaderL1({
 }
 
 // ── L2: back chevron + meta + title + optional action ──────────────
+// Server-component friendly — `backHref` (string) instead of onBack callback.
+// Drops `'use client'` so it slots into RSC pages directly.
 export type ScreenHeaderL2Props = {
-  meta: string;              // 'BLR → DEL · Tue 12 May'
-  title: string;             // '52 flights'
-  onBack?: () => void;
-  action?: React.ReactNode;  // right-side icon button (filter, share, etc.)
+  meta: string;
+  title: string;
+  backHref?: string;        // when set, the chevron is an <a href>
+  action?: React.ReactNode; // right-side icon button (filter, share, etc.)
   className?: string;
 };
 
@@ -67,7 +67,6 @@ function BackChevron() {
       strokeWidth={1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="text-ink"
       aria-hidden="true"
     >
       <path d="M15 5l-7 7 7 7" />
@@ -78,7 +77,7 @@ function BackChevron() {
 export function ScreenHeaderL2({
   meta,
   title,
-  onBack,
+  backHref,
   action,
   className,
 }: ScreenHeaderL2Props) {
@@ -94,15 +93,14 @@ export function ScreenHeaderL2({
         gap: 12,
       }}
     >
-      {onBack ? (
-        <button
-          type="button"
-          onClick={onBack}
+      {backHref ? (
+        <a
+          href={backHref}
           aria-label="Back"
-          className="text-ink hover:text-primary transition-colors"
+          className="text-ink hover:text-primary transition-colors no-underline"
         >
           <BackChevron />
-        </button>
+        </a>
       ) : null}
       <div className="flex-1 min-w-0">
         <div
