@@ -18,6 +18,8 @@ export async function POST(req: NextRequest) {
   const fetcher = getFlightFetcher();
   const limit = pLimit(4);
 
+  // Lookup is a fixed-date query — pass the same date as both ends of the
+  // window so window-aware fetchers (Travelpayouts) treat it as a single day.
   const offers = await Promise.all(
     input.destinations.map((dest) =>
       limit(() =>
@@ -25,8 +27,10 @@ export async function POST(req: NextRequest) {
           .cheapest({
             origin: input.origin,
             destination: dest,
-            departDate: input.departDate,
-            returnDate: input.returnDate ?? null,
+            departFrom: input.departDate,
+            departTo: input.departDate,
+            returnFrom: input.returnDate ?? null,
+            returnTo: input.returnDate ?? null,
             pax: input.pax,
             cabin: input.cabin,
           })

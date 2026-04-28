@@ -6,7 +6,6 @@ import { getFlightFetcher, type FlightOffer } from '@/lib/fetchers';
 import { fetchAllFeeds } from '@/lib/feeds/fetcher';
 import { decideAlerts } from '@/lib/alerts/rules';
 import { dispatchAlerts } from '@/lib/alerts/dispatch';
-import { midpointDate } from '@/lib/format';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -38,13 +37,6 @@ async function pollSearches(): Promise<{
   let alertCount = 0;
 
   for (const search of enabled) {
-    // v1: midpoint of the depart / return windows (handoff §5.7).
-    const departDate = midpointDate(search.departFrom, search.departTo);
-    const returnDate =
-      search.returnFrom && search.returnTo
-        ? midpointDate(search.returnFrom, search.returnTo)
-        : null;
-
     const offers = await Promise.all(
       search.destinations.map((dest) =>
         limit(() =>
@@ -52,8 +44,10 @@ async function pollSearches(): Promise<{
             .cheapest({
               origin: search.origin,
               destination: dest,
-              departDate,
-              returnDate,
+              departFrom: search.departFrom,
+              departTo: search.departTo,
+              returnFrom: search.returnFrom,
+              returnTo: search.returnTo,
               pax: search.pax,
               cabin: search.cabin,
             })

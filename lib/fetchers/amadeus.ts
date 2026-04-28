@@ -1,5 +1,6 @@
 import type { IFlightFetcher, FetchInput, FlightOffer } from './types';
 import { skyscanner } from '../booking-links';
+import { midpointDate } from '../format';
 
 const BASE =
   process.env.AMADEUS_ENV === 'prod'
@@ -50,17 +51,26 @@ export class AmadeusFetcher implements IFlightFetcher {
   async cheapest(input: FetchInput): Promise<FlightOffer | null> {
     const token = await getToken();
 
+    // Amadeus Self-Service does live searches against a single date. v1 uses
+    // the midpoint of the user's window (handoff §5.7); upgrading to a
+    // 3-day-stride walk is a future enhancement.
+    const departureDate = midpointDate(input.departFrom, input.departTo);
+    const returnDate =
+      input.returnFrom && input.returnTo
+        ? midpointDate(input.returnFrom, input.returnTo)
+        : null;
+
     const params = new URLSearchParams({
       originLocationCode: input.origin,
       destinationLocationCode: input.destination,
-      departureDate: input.departDate,
+      departureDate,
       adults: String(input.pax),
       travelClass: input.cabin,
       currencyCode: 'INR',
       max: '5',
       nonStop: 'false',
     });
-    if (input.returnDate) params.set('returnDate', input.returnDate);
+    if (returnDate) params.set('returnDate', returnDate);
 
     const res = await fetch(
       `${BASE}/v2/shopping/flight-offers?${params.toString()}`,
@@ -102,14 +112,14 @@ export class AmadeusFetcher implements IFlightFetcher {
       totalInr: Math.round(bestPrice),
       airline,
       stops,
-      departDate: input.departDate,
-      returnDate: input.returnDate ?? null,
+      departDate: departureDate,
+      returnDate,
       destination: input.destination,
       deepLink: skyscanner({
         origin: input.origin,
         destination: input.destination,
-        departDate: input.departDate,
-        returnDate: input.returnDate,
+        departDate: departureDate,
+        returnDate,
         pax: input.pax,
         cabin: input.cabin,
       }),

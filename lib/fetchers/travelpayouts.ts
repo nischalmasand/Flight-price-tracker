@@ -1,41 +1,69 @@
 import type { IFlightFetcher, FetchInput, FlightOffer } from './types';
 import { skyscanner } from '../booking-links';
 
-// Travelpayouts data is a cache of recently-observed prices, not a live
-// search engine. v3/prices_for_dates returns offers for the queried route
-// + departure_at filter, sorted by price ascending. INR-native.
+// Travelpayouts caches offers at CITY level, not airport level. e.g.
+// BLR → NRT/HND have no cached data, but BLR → TYO (Tokyo metro) does.
+// `aviasales/v3/get_latest_prices` returns recently-observed offers for
+// the route across a wide period_type window — we filter to the user's
+// date window in code.
 //
-// Trade-off vs. Amadeus: prices are hours-stale not minutes-stale, but the
-// signup is open and there's no per-call rate limit to worry about.
+// Trade-off: data is hours-stale, may miss specific dates the cache hasn't
+// seen, but it's free, INR-native, and signup is open. For a 6h-polling
+// tracker the cache density is fine — alerts on threshold/new_low/drop_pct
+// still fire correctly because we compare snapshots over time.
 //
-// Docs: https://support.travelpayouts.com/hc/en-us/articles/115000478085
+// Docs: https://support.travelpayouts.com/hc/en-us/articles/360001100146
 
 const BASE = 'https://api.travelpayouts.com';
 
-type TPOffer = {
-  flight_number?: string;
-  origin_airport?: string;
-  destination_airport?: string;
-  departure_at?: string;     // ISO 8601 with tz, e.g. "2026-05-12T07:25:00+05:30"
-  return_at?: string | null;
-  airline?: string;          // 2-letter IATA carrier code
-  origin?: string;
-  destination?: string;
-  price?: number;
-  gate?: string;             // booking source name (e.g. 'Wingie', 'Flightnetwork')
-  transfers?: number;
-  return_transfers?: number;
-  duration?: number;         // total minutes
-  duration_to?: number;
-  duration_back?: number;
-  link?: string;             // partial Aviasales URL — we use Skyscanner instead
+// Airport → city code mapping. TP caches BLR → TYO not BLR → NRT.
+// Same destination IATA stays the same when no city wrapper exists.
+const AIRPORT_TO_CITY: Record<string, string> = {
+  // Tokyo
+  NRT: 'TYO',
+  HND: 'TYO',
+  // Osaka
+  KIX: 'OSA',
+  ITM: 'OSA',
+  // Sapporo
+  CTS: 'SPK',
+  // FUK and OKA are both city + airport codes — pass through.
 };
 
-type TPResponse = {
-  data?: TPOffer[];
+type LatestPriceOffer = {
+  origin?: string;
+  destination?: string;
+  origin_airport?: string;
+  destination_airport?: string;
+  depart_date?: string; // ISO with tz, e.g. "2026-06-18T23:45:00+05:30"
+  return_date?: string | null;
+  airline?: string;
+  flight_number?: string | number;
+  number_of_changes?: number; // stops count
+  return_number_of_changes?: number;
+  value?: number; // price in queried currency
+  trip_class?: number; // 0 = economy
+  duration?: number;
+  gate?: string; // booking source
+  found_at?: string;
+};
+
+type LatestPricesResponse = {
+  data?: LatestPriceOffer[];
   success?: boolean;
   error?: string;
 };
+
+function isoDateOnly(iso: string | undefined | null): string | null {
+  if (!iso) return null;
+  // "2026-06-18T23:45:00+05:30" → "2026-06-18"
+  const m = iso.match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : null;
+}
+
+function dateInRange(date: string, from: string, to: string): boolean {
+  return date >= from && date <= to; // YYYY-MM-DD strings sort lexicographically
+}
 
 export class TravelpayoutsFetcher implements IFlightFetcher {
   async cheapest(input: FetchInput): Promise<FlightOffer | null> {
@@ -44,19 +72,20 @@ export class TravelpayoutsFetcher implements IFlightFetcher {
       throw new Error('TRAVELPAYOUTS_TOKEN not set');
     }
 
+    const queryDest =
+      AIRPORT_TO_CITY[input.destination] ?? input.destination;
+    const oneWay = !input.returnFrom;
+
     const params = new URLSearchParams({
       origin: input.origin,
-      destination: input.destination,
+      destination: queryDest,
       currency: 'inr',
-      one_way: input.returnDate ? 'false' : 'true',
-      departure_at: input.departDate,
-      sorting: 'price',
-      limit: '5',
+      period_type: 'year',
+      one_way: oneWay ? 'true' : 'false',
       token,
     });
-    if (input.returnDate) params.set('return_at', input.returnDate);
 
-    const url = `${BASE}/aviasales/v3/prices_for_dates?${params.toString()}`;
+    const url = `${BASE}/aviasales/v3/get_latest_prices?${params.toString()}`;
     const res = await fetch(url);
 
     if (!res.ok) {
@@ -64,43 +93,82 @@ export class TravelpayoutsFetcher implements IFlightFetcher {
         '[travelpayouts]',
         input.origin,
         '→',
-        input.destination,
+        queryDest,
         res.status,
       );
       return null;
     }
 
-    const body = (await res.json()) as TPResponse;
+    const body = (await res.json()) as LatestPricesResponse;
     if (body.success === false || !body.data) {
-      console.warn('[travelpayouts]', body.error ?? 'no data');
+      console.warn(
+        '[travelpayouts]',
+        body.error ?? `no data BLR→${queryDest}`,
+      );
       return null;
     }
 
-    const offers = body.data;
-    if (offers.length === 0) return null;
+    // Filter offers whose depart_date falls in the user's window.
+    // If round-trip and return window is set, also require return_date in
+    // [returnFrom, returnTo] when present in the offer.
+    const eligible = body.data.filter((o) => {
+      if (typeof o.value !== 'number') return false;
+      const dep = isoDateOnly(o.depart_date);
+      if (!dep || !dateInRange(dep, input.departFrom, input.departTo)) {
+        return false;
+      }
+      if (!oneWay && input.returnFrom && input.returnTo) {
+        const ret = isoDateOnly(o.return_date);
+        // Tolerate offers without return_date (TP sometimes omits it).
+        if (ret && !dateInRange(ret, input.returnFrom, input.returnTo)) {
+          return false;
+        }
+      }
+      return true;
+    });
 
-    // Already sorted price ascending; take [0].
-    const cheapest = offers[0];
-    if (typeof cheapest.price !== 'number') return null;
+    if (eligible.length === 0) {
+      console.warn(
+        '[travelpayouts] no offers in window',
+        input.origin,
+        '→',
+        queryDest,
+        input.departFrom,
+        '..',
+        input.departTo,
+      );
+      return null;
+    }
+
+    // Pick the cheapest within the window.
+    let best = eligible[0];
+    for (const o of eligible) {
+      if ((o.value ?? Infinity) < (best.value ?? Infinity)) best = o;
+    }
+
+    const departDate =
+      isoDateOnly(best.depart_date) ?? input.departFrom;
+    const returnDate = oneWay
+      ? null
+      : (isoDateOnly(best.return_date) ?? input.returnFrom ?? null);
 
     return {
-      totalInr: Math.round(cheapest.price),
-      airline: cheapest.airline ?? 'XX',
-      stops: cheapest.transfers ?? 0,
-      departDate: input.departDate,
-      returnDate: input.returnDate ?? null,
-      destination: input.destination,
-      // Skyscanner deep-link is the canonical booking surface for this app.
-      // Travelpayouts also returns its own `link` to Aviasales — kept in `raw`.
+      totalInr: Math.round(best.value ?? 0),
+      airline: best.airline ?? 'XX',
+      stops: best.number_of_changes ?? 0,
+      departDate,
+      returnDate,
+      destination: input.destination, // preserve original airport code
+      // Skyscanner deep-link is the canonical booking surface.
       deepLink: skyscanner({
         origin: input.origin,
         destination: input.destination,
-        departDate: input.departDate,
-        returnDate: input.returnDate,
+        departDate,
+        returnDate,
         pax: input.pax,
         cabin: input.cabin,
       }),
-      raw: cheapest,
+      raw: best,
     };
   }
 }
